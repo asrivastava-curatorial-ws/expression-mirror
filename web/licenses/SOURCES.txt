@@ -1,0 +1,4 @@
+Face detection and expression models and bundled face-api.js 0.22.2 by Vincent Mühler. MIT licence. https://github.com/justadudewhohacks/face-api.js/tree/8609b25a15f417398a4d2b95dc91985cd1e0c0c3 . Model licence clarification: https://github.com/justadudewhohacks/face-api.js/issues/315 .
+Models: Tiny Face Detector, Face Landmark 68 Tiny and Face Expression Net. Unmodified shard bytes are encoded as base64 alongside the original weight specifications so browsers can open index.html directly.
+TensorFlow.js components: Copyright Google LLC and other contributors. Apache License 2.0. https://github.com/tensorflow/tfjs .
+Expression Mirror interface, native launcher and packaging scripts: MIT, see Exhibit-MIT.txt.

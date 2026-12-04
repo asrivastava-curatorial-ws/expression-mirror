@@ -1,0 +1,78 @@
+name: Expression Mirror packages
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: sudo apt-get update && sudo apt-get install -y squashfs-tools rpm
+      - run: bash tools/build-release.sh
+      - name: Inspect packages and serve embedded exhibit
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          dpkg-deb --info *.deb
+          rpm -qip *.rpm
+          ./*.AppImage --appimage-extract >/dev/null
+          squashfs-root/AppRun --serve &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:47653/vendor/models.js > /tmp/models.js
+          cmp /tmp/models.js ../web/vendor/models.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            dist/ExpressionMirror-*
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+  windows-check:
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+      - shell: pwsh
+        run: |
+          $exe = Get-ChildItem *.exe
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--serve' -PassThru
+          try {
+            $ok = $false
+            for ($i=0; $i -lt 15; $i++) {
+              try { $r=Invoke-WebRequest -Uri 'http://127.0.0.1:47653/' -UseBasicParsing; $ok=$r.Content.Contains('Expression Mirror'); if ($ok) { break } } catch { Start-Sleep 1 }
+            }
+            if (!$ok) {throw 'Windows executable did not serve the exhibit'}
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id } }
+  publish:
+    needs: windows-check
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - name: Publish distribution files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = "v$(cat VERSION)"
+          cd dist
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --title "Expression Mirror $TAG" --notes "Offline kiosk for a webcam and an installed browser. Linux x86-64 DEB, RPM and AppImage, Windows x64 unsigned EXE, browser ZIP and source ZIP." ExpressionMirror-* SHA256SUMS.txt

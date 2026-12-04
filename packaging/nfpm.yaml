@@ -1,0 +1,15 @@
+name: expression-mirror
+arch: amd64
+platform: linux
+version: ${VERSION}
+maintainer: Abhisht Srivastava <asrivastava-curatorial-ws@users.noreply.github.com>
+description: Offline facial expression mirror for a touchscreen kiosk with an installed browser.
+homepage: https://github.com/asrivastava-curatorial-ws/expression-mirror
+license: MIT
+contents:
+  - src: build/expression-mirror
+    dst: /usr/bin/expression-mirror
+  - src: packaging/expression-mirror.desktop
+    dst: /usr/share/applications/expression-mirror.desktop
+  - src: web/icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/expression-mirror.svg

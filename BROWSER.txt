@@ -1,0 +1,5 @@
+EXPRESSION MIRROR
+Extract the complete ZIP. Open index.html in a current Firefox, Chromium, Chrome or Edge browser. Tap Start mirror and allow camera access. Tap Full screen for the exhibit. End session switches the camera off.
+If browser policy blocks camera use from a file, open a terminal in this folder and run:
+  python3 -m http.server 8765 --bind 127.0.0.1
+Then open http://127.0.0.1:8765 on that computer. On Windows use py -3 instead of python3. Video frames, model weights and all processing stay on the exhibit computer.
